@@ -29,18 +29,15 @@ scDRnum <- function(inpConf, inpMeta, inp1, inp2, inpsub1, inpsub2,
     ggData$group <- cut(ggData$group, breaks = nBk)
   }
   
-  ggData$express <- FALSE
-  ggData[val2 > 0]$express <- TRUE
-  ggData1 <- ggData[express == TRUE, .(nExpress = .N), by = c("group", "sub")]
-  ggData2 <- ggData[, "avgExpress" := lapply(.SD, mean), .SDcols = c("val2"), by = c("group","sub")]
-  ggData  <- ggData[, .(nCells = .N), by = c("group", "sub")]
-  ggData  <- ggData1[ggData, on = c("group", "sub")]
-  ggData  <- ggData2[ggData, on = c("group", "sub")]
-  ggData  <- ggData[, c("group", "sub", "nCells", "nExpress", "avgExpress"), with = FALSE]
-  ggData = unique(ggData)
-  ggData[is.na(nExpress)]$nExpress <- 0
-  ggData$pctExpress <- 100 * ggData$nExpress / ggData$nCells
-  ggData <- ggData[order(group, sub)]
+  by_columns <- c("group", "sub")
+  ggData[, nCells := .N, by = by_columns]
+  ggData[, express := (val2 > 0)]
+  ggData[express == FALSE, nExpress := 0]
+  ggData[express == TRUE, nExpress := .N, by = by_columns]
+  ggData[, avgExpress := mean(val2), by = by_columns]
+  ggData[, pctExpress := 100*nExpress/nCells]
+  keep_columns <- c("group", "sub", "nCells", "nExpress", "avgExpress", "pctExpress")
+  ggData <- unique(ggData[express == TRUE, ..keep_columns])[order(group, sub)]
   colnames(ggData)[4] <- paste0(colnames(ggData)[4], "_", inp2)
   ggData
 }
