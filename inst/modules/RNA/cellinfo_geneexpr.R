@@ -31,14 +31,17 @@ scDRnum <- function(inpConf, inpMeta, inp1, inp2, inpsub1, inpsub2,
   
   ggData$express <- FALSE
   ggData[val2 > 0]$express <- TRUE
-  ggData1 <- ggData[express == TRUE, .(nExpress = .N), by = "group"]
-  ggData  <- ggData[, .(nCells = .N), by = "group"]
-  ggData  <- ggData1[ggData, on = "group"]
-  ggData  <- ggData[, c("group", "nCells", "nExpress"), with = FALSE]
+  ggData1 <- ggData[express == TRUE, .(nExpress = .N), by = c("group", "sub")]
+  ggData2 <- ggData[, "avgExpress" := lapply(.SD, mean), .SDcols = c("val2"), by = c("group","sub")]
+  ggData  <- ggData[, .(nCells = .N), by = c("group", "sub")]
+  ggData  <- ggData1[ggData, on = c("group", "sub")]
+  ggData  <- ggData2[ggData, on = c("group", "sub")]
+  ggData  <- ggData[, c("group", "sub", "nCells", "nExpress", "avgExpress"), with = FALSE]
+  ggData = unique(ggData)
   ggData[is.na(nExpress)]$nExpress <- 0
   ggData$pctExpress <- 100 * ggData$nExpress / ggData$nCells
-  ggData <- ggData[order(group)]
-  colnames(ggData)[3] <- paste0(colnames(ggData)[3], "_", inp2)
+  ggData <- ggData[order(group, sub)]
+  colnames(ggData)[4] <- paste0(colnames(ggData)[4], "_", inp2)
   ggData
 }
 
@@ -619,7 +622,7 @@ scDRnum_server <- function(id, sc1conf, sc1meta, sc1gene, sc1def, dir_inputs) {
         extensions = "Buttons",
         options = list(pageLength = -1, dom = "tB", buttons = c("copy", "csv", "excel"))
       ) %>%
-        formatRound(columns = c("pctExpress"), digits = 2)
+        formatRound(columns = c("avgExpress", "pctExpress"), digits = c(3, 2))
     })
     ################################ ???
     # Table (Marker Genes)
