@@ -32,12 +32,11 @@ scDRnum <- function(inpConf, inpMeta, inp1, inp2, inpsub1, inpsub2,
   by_columns <- c("group", "sub")
   ggData[, nCells := .N, by = by_columns]
   ggData[, express := (val2 > 0)]
-  ggData[express == FALSE, nExpress := 0]
-  ggData[express == TRUE, nExpress := .N, by = by_columns]
-  ggData[express == TRUE, avgExpress := mean(val2), by = by_columns]
+  ggData[, nExpress := sum(express), by = by_columns]
+  ggData[, avgExpress := ifelse(nExpress == 0, 0, mean(val2[express])), by = by_columns]
   ggData[, pctExpress := 100*nExpress/nCells]
   keep_columns <- c("group", "sub", "nCells", "nExpress", "avgExpress", "pctExpress")
-  ggData <- unique(ggData[express == TRUE, ..keep_columns])[order(group, sub)]
+  ggData <- unique(ggData[, ..keep_columns])[order(group, sub)]
   colnames(ggData)[4] <- paste0(colnames(ggData)[4], "_", inp2)
   ggData
 }
